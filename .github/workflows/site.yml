@@ -1,0 +1,28 @@
+name: Build and publish
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: macos-26-intel
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ -f AppVault-iOS-fixed.zip ]; then unzip -o AppVault-iOS-fixed.zip; fi
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project AppVault.xcodeproj -scheme AppVault -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          mkdir Payload site
+          cp -R build/Build/Products/Release-iphoneos/AppVault.app Payload/
+          zip -qry site/AppVault-unsigned.ipa Payload
+          cp index.html site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses
